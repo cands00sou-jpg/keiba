@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>競馬予想アプリ（スマホローカル対応・ワイド・収支管理）</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --buy-bg: #ecfdf5;
+      --buy-border: #10b981;
+      --buy-text: #065f46;
+      --pass-bg: #fef2f2;
+      --pass-border: #f87171;
+      --pass-text: #991b1b;
+      --star-bg: #fffbeb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .toolbar, .race-bar, .record-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .race-bar, .record-bar, .paste-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .race-label { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+
+    select, input[type="number"], textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    select, input[type="number"] { min-height: 38px; }
+    select#race-select { min-width: 220px; flex: 1 1 220px; }
+    input[type="number"].small-num { width: 88px; }
+    input[type="number"].money-input { width: 112px; }
+
+    textarea#json-paste-area {
+      width: 100%;
+      min-height: 84px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+    }
+
+    button {
+      padding: 8px 14px;
+      min-height: 38px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #4b5563; }
+    button.secondary:hover:not(:disabled) { background: #374151; }
+    button.danger { background: #b91c1c; }
+    button.danger:hover:not(:disabled) { background: #991b1b; }
+    button.sm { padding: 6px 10px; min-height: 32px; font-size: 0.82rem; }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .setting-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-line {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .decision-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .decision-box.buy { background: var(--buy-bg); border-color: var(--buy-border); color: var(--buy-text); }
+    .decision-box.pass { background: var(--pass-bg); border-color: var(--pass-border); color: var(--pass-text); }
+
+    .picks-list { margin: 0; padding-left: 18px; }
+    .picks-list li { margin-bottom: 6px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+    .kpi-value { font-size: 1.15rem; font-weight: 700; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; white-space: nowrap; }
+    th { background: #f3f4f6; font-weight: 700; }
+    tr.picked-row { background: var(--star-bg); }
+    .badge-ok { color: #065f46; font-weight: 700; }
+    .badge-ng { color: #9ca3af; }
+    .diff-up, .plus { color: #047857; font-weight: 700; }
+    .diff-down, .minus { color: #b91c1c; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>競馬予想アプリ（ワイド：軸1頭 − 相手1〜2点）</h1>
+
+    <div class="card">
+      <div class="toolbar">
+        <label for="json-file-input" class="race-label">JSONファイル読込:</label>
+        <input id="json-file-input" type="file" accept=".json,application/json" />
+        <button id="sample-btn" class="secondary" type="button">サンプルでテスト</button>
+      </div>
+
+      <div class="paste-box">
+        <label for="json-paste-area" class="race-label" style="display:block; margin-bottom:4px;">JSONテキスト貼り付け:</label>
+        <textarea id="json-paste-area" placeholder='ここにJSON（{"races":[...]} または {"horses":[...]}）を貼り付け'></textarea>
+        <button id="apply-paste-btn" type="button">貼り付けJSONを反映</button>
+      </div>
+
+      <div class="race-bar">
+        <label for="race-select" class="race-label">対象レース:</label>
+        <select id="race-select" disabled>
+          <option value="">レース未読込</option>
+        </select>
+        <span id="race-count-badge" class="status-line" style="margin-top: 0;">（0レース読込済）</span>
+      </div>
+
+      <div class="settings-grid">
+        <label class="setting-item">
+          <span>1レース予算（円）</span>
+          <input id="opt-budget" class="small-num" type="number" value="1000" step="100" min="100" />
+        </label>
+        <label class="setting-item">
+          <span>期待値（EV）下限</span>
+          <input id="opt-min-ev" class="small-num" type="number" value="1.20" step="0.05" min="0.5" />
+        </label>
+        <label class="setting-item">
+          <span>単体ワイドオッズ下限</span>
+          <input id="opt-min-odds" class="small-num" type="number" value="3.5" step="0.1" min="1.0" />
+        </label>
+        <label class="setting-item">
+          <span>合成オッズ下限</span>
+          <input id="opt-min-syn" class="small-num" type="number" value="2.0" step="0.1" min="1.0" />
+        </label>
+        <label class="setting-item">
+          <span>軸馬 最低好走率（%）</span>
+          <input id="opt-axis-prob" class="small-num" type="number" value="35" step="1" min="1" max="95" />
+        </label>
+        <label class="setting-item">
+          <span>相手 最低好走率（%）</span>
+          <input id="opt-partner-prob" class="small-num" type="number" value="12" step="1" min="1" max="95" />
+        </label>
+      </div>
+
+      <div id="wide-status" class="status-line">
+        「サンプルでテスト」を押すか、JSONファイルを選択・貼り付けしてください。
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="wide-decision" class="decision-box pass">未判定</div>
+      <ul id="wide-picks" class="picks-list">
+        <li>買い目データはまだありません。</li>
+      </ul>
+
+      <div class="record-bar">
+        <label class="race-label">実際の購入:</label>
+        <select id="rec-bought-select">
+          <option value="true">買った（購入済）</option>
+          <option value="false">買わなかった（見送り・未購入）</option>
+        </select>
+
+        <label class="race-label">投資額（円）:</label>
+        <input id="rec-stake-input" class="money-input" type="number" value="0" step="100" min="0" />
+
+        <label class="race-label">払戻額（円）:</label>
+        <input id="rec-payout-input" class="money-input" type="number" value="0" step="10" min="0" />
+
+        <button id="save-record-btn" type="button" disabled>収支履歴に記録</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <h2 style="margin: 0;">合計収支・回収率</h2>
+        <button id="clear-history-btn" class="danger sm" type="button">履歴を全削除</button>
+      </div>
+
+      <div class="kpi-grid" style="margin-top: 10px;">
+        <div class="kpi-box">
+          <div class="kpi-label">合計投資額</div>
+          <div id="kpi-total-stake" class="kpi-value">0円</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">合計払戻額</div>
+          <div id="kpi-total-payout" class="kpi-value">0円</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">合計収支（損益）</div>
+          <div id="kpi-net-profit" class="kpi-value">0円</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">回収率</div>
+          <div id="kpi-roi" class="kpi-value">0.0%</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>記録日時</th>
+              <th>レース</th>
+              <th>判定 / 買い目</th>
+              <th>購入</th>
+              <th>投資額</th>
+              <th>払戻額（更新可）</th>
+              <th>収支</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="8">まだ収支記録がありません</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ワイド組み合わせ評価一覧</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>組み合わせ</th>
+              <th>馬名（軸 − 相手）</th>
+              <th>軸 / 相手 好走率</th>
+              <th>ペア確率</th>
+              <th>ワイドオッズ</th>
+              <th>期待値 (EV)</th>
+              <th>条件</th>
+            </tr>
+          </thead>
+          <tbody id="wide-pairs-tbody">
+            <tr><td colspan="7">データ未取得</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "keiba_wide_bet_records_v1";
+
+    const SAMPLE_MULTI_RACE_JSON = {
+      updatedAt: "2026-12-08T15:25:00+09:00",
+      races: [
+        {
+          raceId: "20261208_05_10",
+          raceName: "10R クリスマスカップ",
+          updatedAt: "2026-12-08T15:10:00+09:00",
+          horses: [
+            { horseNo: 2, horseName: "レッドスター", weight: 482, weightDiff: 2, handicap: 57.0, isScratched: false, placeRate: 58.0, quinellaRate: 36.0, recentFinishes: [1, 3, 2, 4], startsCount: 14 },
+            { horseNo: 6, horseName: "ブルーウィンド", weight: 468, weightDiff: -4, handicap: 55.0, isScratched: false, placeRate: 42.0, quinellaRate: 24.0, recentFinishes: [2, 6, 3, 5], startsCount: 12 },
+            { horseNo: 9, horseName: "グリーンサンダー", weight: 494, weightDiff: 14, handicap: 58.0, isScratched: false, placeRate: 35.0, quinellaRate: 18.0, recentFinishes: [4, 2, 7, 5], startsCount: 15 }
+          ],
+          wideOdds: [
+            { axisNo: 2, partnerNo: 6, odds: 6.2 },
+            { axisNo: 2, partnerNo: 9, odds: 9.8 }
+          ]
+        },
+        {
+          raceId: "20261208_05_11",
+          raceName: "11R メインステークス",
+          updatedAt: "2026-12-08T15:25:00+09:00",
+          horses: [
+            { horseNo: 3, horseName: "アルファ軸", weight: 486, weightDiff: 4, handicap: 56.0, isScratched: false, placeRate: 62.5, quinellaRate: 43.8, recentFinishes: [1, 2, 3, 2, 4], startsCount: 16 },
+            { horseNo: 7, horseName: "ベータ相手1", weight: 474, weightDiff: 0, handicap: 55.0, isScratched: false, placeRate: 45.5, quinellaRate: 27.3, recentFinishes: [3, 5, 2, 7, 1], startsCount: 11 },
+            { horseNo: 11, horseName: "ガンマ相手2", weight: 490, weightDiff: -14, handicap: 58.0, isScratched: false, placeRate: 40.0, quinellaRate: 20.0, recentFinishes: [2, 8, 4, 6, 3], startsCount: 15 }
+          ],
+          wideOdds: [
+            { axisNo: 3, partnerNo: 7, odds: 5.4 },
+            { axisNo: 3, partnerNo: 11, odds: 11.2 }
+          ]
+        }
+      ]
+    };
+
+    function loadRecordsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecordsToStorage(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch {}
+    }
+
+    function formatYen(amount) {
+      return `${(Number(amount) || 0).toLocaleString("ja-JP")}円`;
+    }
+
+    function extractRacesFromJson(rawData) {
+      if (!rawData || typeof rawData !== "object") throw new Error("JSONの形式が不正です");
+      if (Array.isArray(rawData.races) && rawData.races.length > 0) {
+        return rawData.races.map((r, idx) => ({
+          ...r,
+          raceId: String(r.raceId || `race_${idx + 1}`),
+          raceName: r.raceName || r.raceId || `レース ${idx + 1}`,
+          updatedAt: r.updatedAt || rawData.updatedAt || "-",
+        }));
+      }
+      if (Array.isArray(rawData.horses)) {
+        return [{
+          ...rawData,
+          raceId: String(rawData.raceId || "single_race"),
+          raceName: rawData.raceName || rawData.raceId || "対象レース",
+          updatedAt: rawData.updatedAt || "-",
+        }];
+      }
+      throw new Error("JSONに races 配列または horses 配列が見つかりません");
+    }
+
+    function calculateAdjustedWidePlaceProbs(horses) {
+      const recencyWeights = [1.0, 0.7, 0.5, 0.35, 0.25];
+      const finishScore = (rank) =>
+        rank === 1 ? 1.0 : rank === 2 ? 0.82 : rank === 3 ? 0.65 : rank <= 5 ? 0.35 : rank <= 9 ? 0.12 : 0.04;
+
+      const activeHorses = horses.filter((h) => !h.isScratched);
+      const validHandicaps = activeHorses
+        .map((h) => h.handicap)
+        .filter((w) => typeof w === "number" && !Number.isNaN(w) && w > 0);
+      const baselineHandicap =
+        validHandicaps.length > 0
+          ? validHandicaps.reduce((a, b) => a + b, 0) / validHandicaps.length
+          : 56.0;
+
+      const preliminary = horses.map((h) => {
+        if (h.isScratched) return { ...h, placeProb: 0, _rawScore: 0 };
+
+        let baseProb = typeof h.placeProb === "number" && h.placeProb > 0 ? h.placeProb : null;
+        if (baseProb === null) {
+          const placeRate =
+            typeof h.placeRate === "number" ? (h.placeRate > 1 ? Math.min(1, h.placeRate / 100) : h.placeRate) : 0.25;
+          const quinellaRate =
+            typeof h.quinellaRate === "number"
+              ? Math.min(placeRate, h.quinellaRate > 1 ? h.quinellaRate / 100 : h.quinellaRate)
+              : placeRate * 0.7;
+
+          const finishes = Array.isArray(h.recentFinishes) ? h.recentFinishes : [];
+          let wSum = 0;
+          let wTotal = 0;
+          finishes.slice(0, recencyWeights.length).forEach((r, idx) => {
+            if (typeof r === "number" && r > 0) {
+              wSum += finishScore(r) * recencyWeights[idx];
+              wTotal += recencyWeights[idx];
+            }
+          });
+          const recentScore = wTotal > 0 ? wSum / wTotal : 0.25;
+          const combined = placeRate * 0.45 + quinellaRate * 0.15 + recentScore * 0.4;
+          const n = typeof h.startsCount === "number" && h.startsCount > 0 ? h.startsCount : finishes.length || 5;
+          baseProb = (combined * n + 0.25 * 3.0) / (n + 3.0);
+        }
+
+        let adj = 1.0;
+        if (typeof h.weightDiff === "number" && !Number.isNaN(h.weightDiff)) {
+          if (h.weightDiff >= 14) adj *= Math.max(0.92, 0.97 - (h.weightDiff - 14) * 0.005);
+          else if (h.weightDiff <= -12) adj *= Math.max(0.92, 0.97 - Math.abs(h.weightDiff + 12) * 0.005);
+          else if (h.weightDiff >= 2 && h.weightDiff <= 8) adj *= 1.01;
+        }
+        if (typeof h.handicap === "number" && !Number.isNaN(h.handicap) && h.handicap > 0) {
+          const shift = Math.max(-0.06, Math.min(0.06, -(h.handicap - baselineHandicap) * 0.015));
+          adj *= 1.0 + shift;
+        }
+
+        return { ...h, _rawScore: Math.max(0.0001, baseProb * adj) };
+      });
+
+      const sumRaw = preliminary.filter((h) => !h.isScratched).reduce((acc, h) => acc + h._rawScore, 0);
+      return preliminary.map((h) => {
+        if (h.isScratched) return { ...h, placeProb: 0 };
+        const scaled = sumRaw > 0 ? (h._rawScore / sumRaw) * 3.0 : 0.25;
+        return { ...h, placeProb: Number(Math.max(0.02, Math.min(0.85, scaled)).toFixed(4)) };
+      });
+    }
+
+    function evaluateWideFromJson(horses, wideOddsList = [], options = {}) {
+      const {
+        minAxisProb = 0.35,
+        minPartnerProb = 0.12,
+        minPairProb = 0.05,
+        minEv = 1.20,
+        minSingleOdds = 3.5,
+        minSyntheticOdds = 2.0,
+        correlationFactor = 1.05,
+        maxPartners = 2,
+        raceBudget = 1000,
+        betUnit = 100,
+      } = options;
+
+      const activeHorses = horses.filter((h) => !h.isScratched && h.placeProb > 0);
+      const makePairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+      const oddsMap = new Map();
+
+      for (const item of wideOddsList || []) {
+        const a = Number(item.axisNo);
+        const b = Number(item.partnerNo);
+        const odds = Number(item.odds);
+        if (a > 0 && b > 0 && a !== b && odds > 0) {
+          oddsMap.set(makePairKey(a, b), odds);
+        }
+      }
+
+      const calcSyntheticOdds = (list) => {
+        if (list.length === 0) return 0;
+        const invSum = list.reduce((sum, item) => sum + 1 / item.odds, 0);
+        return Number((1 / invSum).toFixed(2));
+      };
+
+      const allPairEvaluations = [];
+      const axisCandidates = [...activeHorses]
+        .filter((h) => h.placeProb >= minAxisProb)
+        .sort((a, b) => b.placeProb - a.placeProb);
+
+      let selected = null;
+
+      for (const axis of axisCandidates) {
+        const partnersForAxis = [];
+        for (const partner of activeHorses) {
+          if (partner.horseNo === axis.horseNo) continue;
+          const odds = oddsMap.get(makePairKey(axis.horseNo, partner.horseNo)) ?? null;
+          const pairProb = Number(Math.min(0.95, axis.placeProb * partner.placeProb * correlationFactor).toFixed(4));
+          const ev = odds ? Number((pairProb * odds).toFixed(3)) : 0;
+
+          const pairInfo = {
+            axisNo: axis.horseNo,
+            axisName: axis.horseName || "",
+            partnerNo: partner.horseNo,
+            partnerName: partner.horseName || "",
+            pairLabel: `${axis.horseNo}-${partner.horseNo}`,
+            axisProb: axis.placeProb,
+            partnerProb: partner.placeProb,
+            pairProb,
+            odds,
+            ev,
+            isEligible:
+              odds !== null &&
+              odds >= minSingleOdds &&
+              partner.placeProb >= minPartnerProb &&
+              pairProb >= minPairProb &&
+              ev >= minEv,
+          };
+          allPairEvaluations.push(pairInfo);
+          if (pairInfo.isEligible) partnersForAxis.push(pairInfo);
+        }
+
+        if (selected) continue;
+        partnersForAxis.sort((a, b) => b.ev - a.ev);
+        if (partnersForAxis.length === 0) continue;
+
+        let chosen = partnersForAxis.slice(0, maxPartners);
+        let syntheticOdds = calcSyntheticOdds(chosen);
+        if (chosen.length === 2 && syntheticOdds < minSyntheticOdds) {
+          chosen = [chosen[0]];
+          syntheticOdds = calcSyntheticOdds(chosen);
+        }
+        if (syntheticOdds >= minSyntheticOdds) {
+          selected = { axisNo: axis.horseNo, axisName: axis.horseName || "", picks: chosen, syntheticOdds };
+        }
+      }
+
+      if (!selected) {
+        return {
+          decision: "PASS",
+          reason: "軸馬条件・期待値・ワイドオッズ・合成オッズの基準を満たす買い目がありません（見送り）",
+          syntheticOdds: 0,
+          totalBet: 0,
+          picks: [],
+          allPairEvaluations,
+        };
+      }
+
+      const invSum = selected.picks.reduce((sum, p) => sum + 1 / p.odds, 0);
+      const pr
