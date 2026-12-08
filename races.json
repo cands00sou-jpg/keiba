@@ -1,0 +1,39 @@
+{
+  "updatedAt": "2026-12-08T15:25:00+09:00",
+  "races": [
+    {
+      "raceId": "20261208_05_11",
+      "raceName": "11R メインステークス",
+      "updatedAt": "2026-12-08T15:25:00+09:00",
+      "horses": [
+        {
+          "horseNo": 3,
+          "horseName": "アルファ軸",
+          "weight": 486,
+          "weightDiff": 4,
+          "handicap": 56.0,
+          "isScratched": false,
+          "placeRate": 62.5,
+          "quinellaRate": 43.8,
+          "recentFinishes": [1, 2, 3, 2, 4],
+          "startsCount": 16
+        },
+        {
+          "horseNo": 7,
+          "horseName": "ベータ相手1",
+          "weight": 474,
+          "weightDiff": 0,
+          "handicap": 55.0,
+          "isScratched": false,
+          "placeRate": 45.5,
+          "quinellaRate": 27.3,
+          "recentFinishes": [3, 5, 2, 7, 1],
+          "startsCount": 11
+        }
+      ],
+      "wideOdds": [
+        { "axisNo": 3, "partnerNo": 7, "odds": 5.4 }
+      ]
+    }
+  ]
+}
