@@ -1,0 +1,32 @@
+{
+  "updatedAt": "2026-12-09T10:15:00+09:00",
+  "races": [
+    {
+      "raceId": "20261209_06_10",
+      "venue": "中山",
+      "raceNumber": 10,
+      "raceName": "クリスマスカップ",
+      "updatedAt": "2026-12-09T10:10:00+09:00",
+      "horses": [
+        {
+          "bracketNo": 2,
+          "horseNo": 2,
+          "horseName": "レッドスター",
+          "jockeyName": "ルメール",
+          "jockeyQuinellaRate": 38.5,
+          "weight": 482,
+          "weightDiff": 2,
+          "handicap": 57.0,
+          "isScratched": false,
+          "placeRate": 58.0,
+          "quinellaRate": 36.0,
+          "recentFinishes": [1, 3, 2, 4],
+          "startsCount": 14
+        }
+      ],
+      "wideOdds": [
+        { "axisNo": 2, "partnerNo": 6, "odds": 6.2 }
+      ]
+    }
+  ]
+}
